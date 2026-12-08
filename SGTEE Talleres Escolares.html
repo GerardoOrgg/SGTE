@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGTEE Talleres Escolares</title>
+<meta name="claude:search" content="Versión web navegable del SGTEE, un sistema para gestionar talleres deportivos escolares. Los estudiantes crean su cuenta y se inscriben a un taller; el docente consulta sus grupos y el coordinador administra talleres, usuarios, ocupación y apariencia. Interfaz con menú lateral, tablas y formularios en verde azulado, azul o negro, con modo oscuro y una base de datos temporal en la sesión.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE work: sistema escolar real, claro y ordenado
+   IDEA el prototipo de Figma del SGTEE convertido en una app que funciona
+   PICTURE la pantalla de cada rol: menú lateral, tablas y formularios
+   COLOUR blanco + color principal elegible (verde azulado, azul o negro), rojo para eliminar
+   TYPE Kumbh Sans en todo, como en Figma
+   LAYOUT laptop: menú lateral fijo + contenido; teléfono: barra superior y contenido en una columna */
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:'Kumbh Sans',Verdana,sans-serif;font-size:16px;line-height:1.45;overflow-x:clip;background:var(--bg);color:var(--ink)}
+body{--bg:#F4F6F6;--surf:#FFFFFF;--ink:#16211F;--muted:#5C6968;--line:#D9E2E1;--danger:#C52B2B;--ok:#1F8A55;--pill:#FFFFFF;--onp:#FFFFFF}
+body[data-pal=verde]{--p:#006E69;--p2:#008C85;--tint:#E2F3F1;--title:#006E69;--dot1:#006E69;--dot2:#03BAB2;--dot3:#4CC583}
+body[data-pal=azul]{--p:#1E4FC2;--p2:#2B66E3;--tint:#E6EDFC;--title:#1E4FC2;--dot1:#1E4FC2;--dot2:#3B82F6;--dot3:#93C5FD}
+body[data-pal=negro]{--p:#121212;--p2:#363636;--tint:#ECECEC;--title:#121212;--dot1:#000000;--dot2:#3A3A3A;--dot3:#8A8A8A}
+body[data-mode=dark]{color-scheme:dark;--bg:#0E1213;--surf:#171C1D;--ink:#EEF3F2;--muted:#A6B2B1;--line:#2B3436;--pill:rgba(255,255,255,.08)}
+body[data-mode=dark][data-pal=verde]{--title:#62D6CE;--tint:#123230}
+body[data-mode=dark][data-pal=azul]{--title:#93B7FF;--tint:#172442}
+body[data-mode=dark][data-pal=negro]{--bg:#0B0B0B;--surf:#161616;--p:#262626;--p2:#3A3A3A;--title:#FFFFFF;--tint:#262626;--line:#333}
+body[data-size=grande]{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+body[data-pal=negro][data-mode=dark] :focus-visible{outline-color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-pal="verde" data-mode="light" data-size="normal">
+
+<style>
+.login{min-height:100%;display:grid;place-items:center;padding:32px 16px;background:var(--surf)}
+.lbox{width:min(100%,380px);display:grid;gap:14px}
+.lhead{display:grid;justify-items:center;gap:8px;margin-bottom:8px}
+.lhead h1{margin:0;font-size:34px;color:var(--title);font-weight:700}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--p2);display:grid;place-items:center}
+.field{display:grid;gap:6px}
+.field label{font-weight:700;font-size:15px}
+.inp{display:flex;align-items:center;gap:10px;border:1.5px solid #8A9796;border-radius:10px;padding:0 12px;min-height:46px;background:var(--surf)}
+.inp input{border:0;outline:0;background:transparent;flex:1;font-size:16px;min-height:44px}
+.inp svg{flex:none;color:var(--muted)}
+.inp:focus-within{border-color:var(--p2);box-shadow:0 0 0 3px var(--tint)}
+.eye{border:0;background:none;cursor:pointer;padding:6px;color:var(--muted);display:grid}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 20px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,var(--p),var(--p2));color:var(--onp)}
+body[data-pal=negro][data-mode=dark] .btn{border:1px solid #5A5A5A}
+.btn.out{background:var(--surf);color:var(--title);border:1.5px solid var(--p)}
+body[data-mode=dark] .btn.out{border-color:var(--title)}
+.btn.red{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;color:#2A6FDB;cursor:pointer;font-size:14px;justify-self:center;padding:8px}
+body[data-mode=dark] .link{color:#8DB4FF}
+.err{background:#FDECEC;color:#8F1D1D;border:1px solid #F3B9B9;border-radius:10px;padding:10px 12px;font-size:14px}
+body[data-mode=dark] .err{background:#3A1717;color:#FFC9C9;border-color:#6B2A2A}
+.swap{margin:0;text-align:center;font-size:14px;color:var(--muted)}
+.swap .link{padding:4px}
+.muted{margin:0;color:var(--muted);font-size:14px;text-align:center}
+.chip{border:1.5px solid var(--p);background:var(--surf);color:var(--title);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;font-weight:600;min-height:36px}
+body[data-mode=dark] .chip{border-color:var(--title)}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+body[data-mode=dark][data-pal=negro] .chip.on{background:#fff;color:#111}
+</style>
+<div id="login" class="login" hidden>
+<form class="lbox" id="lform" novalidate>
+<div class="lhead"><div class="avatar"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg></div><h1>Bienvenido</h1></div>
+<div class="field"><label for="lmail">Correo institucional:</label><div class="inp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="lmail" type="email" autocomplete="username" placeholder="Correo institucional"></div></div>
+<div class="field"><label for="lpass">Contraseña:</label><div class="inp"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><input id="lpass" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" class="eye" id="leye" aria-label="Mostrar contraseña"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+<div id="lerr" class="err" role="alert" hidden></div>
+<button class="btn" type="submit">Iniciar sesión</button>
+<button class="link" type="button" id="forgot">¿Olvidaste tu contraseña?</button>
+<p class="swap">¿Eres estudiante y no tienes cuenta? <button class="link" type="button" data-auth="reg">Regístrate</button></p>
+</form>
+<form class="lbox" id="rform" novalidate hidden>
+<div class="lhead"><h1>Crear cuenta</h1><p class="muted">Registro de estudiantes con correo institucional.</p></div>
+<div class="field"><label for="rname">Nombre completo:</label><div class="inp"><input id="rname" autocomplete="name" placeholder="Nombre y apellidos"></div></div>
+<div class="field"><label for="rmat">Matrícula:</label><div class="inp"><input id="rmat" autocomplete="off" placeholder="Ej. 20253DS001"></div></div>
+<div class="field"><label for="rmail">Correo institucional:</label><div class="inp"><input id="rmail" type="email" autocomplete="email" placeholder="matricula@utez.edu.mx"></div></div>
+<div class="field"><label for="rpass">Contraseña:</label><div class="inp"><input id="rpass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div></div>
+<div class="field"><label for="rpass2">Confirmar contraseña:</label><div class="inp"><input id="rpass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div></div>
+<div id="rerr" class="err" role="alert" hidden></div>
+<button class="btn" type="submit">Crear cuenta</button>
+<p class="swap">¿Ya tienes cuenta? <button class="link" type="button" data-auth="login">Inicia sesión</button></p>
+</form>
+</div>
+
+<style>
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100%;gap:0}
+.side{margin:16px;border-radius:22px;background:linear-gradient(180deg,var(--p),var(--p2));color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:16px;height:calc(100vh - 32px);overflow:auto}
+.who{display:grid;justify-items:center;text-align:center;gap:4px;margin-bottom:10px}
+.who .av{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;color:var(--p);font-weight:800;font-size:22px}
+body[data-pal=negro] .who .av{color:#111}
+.who b{font-size:15px}.who span{font-size:13px;opacity:.85}
+.nav{display:grid;gap:8px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-radius:12px;background:var(--pill);color:var(--title);font-weight:600;padding:8px 12px;cursor:pointer;text-align:left;font-size:15px}
+body[data-mode=dark] .nav button{color:#fff}
+.nav button.on{background:rgba(255,255,255,.22);color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.nav button.sub{margin-left:22px;width:calc(100% - 22px);min-height:38px;font-size:14px;background:color-mix(in srgb,var(--pill) 85%,transparent)}
+.nav button.sub.on{background:rgba(255,255,255,.22);color:#fff}
+.nav .sp{flex:1}
+.main{padding:28px clamp(16px,3vw,40px) 48px;max-width:1240px;width:100%}
+h2.t{margin:0 0 4px;font-size:clamp(26px,3vw,34px);color:var(--title);font-weight:700;letter-spacing:-.01em;text-transform:uppercase}
+.sub-t{margin:0 0 20px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.search{flex:1 1 280px;max-width:420px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.tw{overflow-x:auto;border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--p);color:#fff;text-align:left;padding:14px 16px;font-weight:600;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.acts{display:flex;gap:6px;white-space:nowrap}
+.ib{width:38px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--surf);display:grid;place-items:center;cursor:pointer;color:var(--title)}
+.ib.del{color:var(--danger)}
+.ib:hover{border-color:var(--p)}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--tint);color:var(--title);white-space:nowrap}
+.tag.red{background:#FDECEC;color:#8F1D1D}
+.tag.ok{background:#E4F5EC;color:#165C3A}
+body[data-mode=dark] .tag.red{background:#3A1717;color:#FFC9C9}
+body[data-mode=dark] .tag.ok{background:#15301F;color:#A9E8C4}
+.pager{display:flex;justify-content:center;gap:6px;margin-top:16px}
+.pager button{min-width:38px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:var(--surf);cursor:pointer}
+.pager button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;margin:0;border-radius:0 0 18px 18px;padding:14px}.who{grid-template-columns:auto 1fr;justify-items:start;text-align:left;margin:0;column-gap:12px}.who .av{width:44px;height:44px;font-size:16px;grid-row:span 2}.nav{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px}.nav button{width:auto;flex:none;white-space:nowrap}.nav button.sub{margin-left:0;width:auto}.nav .sp{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--muted)}}
+</style>
+<div id="app" class="app" hidden>
+<aside class="side"><div class="who" id="who"></div><nav class="nav" id="nav" aria-label="Menú"></nav></aside>
+<main class="main" id="view"></main>
+</div>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;padding:22px}
+.form .wide{grid-column:span 2}.form .full{grid-column:1/-1}
+.fl{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.fl input,.fl select,.fl textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--surf);color:var(--ink);min-height:44px}
+.fl input[readonly],.fl textarea[readonly]{background:color-mix(in srgb,var(--tint) 45%,var(--surf))}
+.fl .req{color:var(--danger)}
+.bloque{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.bloque label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:16px}
+.bloque input{width:20px;height:20px;accent-color:var(--p)}
+.sec{font-weight:700;color:var(--title);margin:0}
+.btns{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:18px}
+.prog{display:grid;gap:8px;padding:14px 18px;min-width:240px}
+.prog b{font-size:20px;color:var(--title)}
+.track{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--p2)}
+body[data-pal=negro][data-mode=dark] .track i{background:#fff}
+.sw{width:46px;height:26px;border-radius:999px;border:0;background:#C4CCCB;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--p2)}.sw[aria-checked=true]::after{left:23px}
+body[data-pal=negro][data-mode=dark] .sw[aria-checked=true]{background:#fff}body[data-pal=negro][data-mode=dark] .sw[aria-checked=true]::after{background:#111}
+.dotav{width:30px;height:30px;border-radius:50%;background:var(--p2);display:inline-block;vertical-align:middle;margin-right:10px}
+.occ{display:grid;gap:14px;padding:22px}
+.orow{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:14px;align-items:center}
+.orow .track{height:16px}
+.orow em{font-style:normal;white-space:nowrap;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-bottom:16px}
+.stats .card{padding:16px 18px}.stats b{display:block;font-size:30px;color:var(--title)}
+.cfg{display:grid;gap:16px;max-width:860px}
+.cfg .card{padding:20px 22px}
+.cfg h3{margin:0 0 12px;color:var(--title);font-size:20px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow small{display:block;color:var(--muted);font-size:13px}
+.seg{display:flex;border:1.5px solid var(--p);border-radius:10px;overflow:hidden}
+body[data-mode=dark] .seg{border-color:var(--title)}
+.seg button{border:0;background:var(--surf);padding:8px 16px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--p);color:#fff}
+body[data-mode=dark][data-pal=negro] .seg button.on{background:#fff;color:#111}
+.pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pal{border:1.5px solid var(--line);border-radius:12px;padding:14px;background:var(--surf);cursor:pointer;text-align:left;display:grid;gap:10px;min-height:44px}
+.pal.on{border-color:var(--title);box-shadow:0 0 0 2px var(--title) inset}
+.pal span{display:flex}.pal i{width:22px;height:22px;border-radius:50%;margin-right:-6px;border:2px solid var(--surf)}
+.prev{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+@media(max-width:700px){.form{grid-template-columns:1fr}.form .wide{grid-column:auto}.orow{grid-template-columns:1fr auto}.orow .track{grid-column:1/-1;grid-row:2}.pals{grid-template-columns:1fr}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,20,20,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal{background:var(--surf);border-radius:18px;padding:26px;width:min(100%,420px);display:grid;gap:12px;justify-items:center;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:pop .25s ease-out}
+.modal h3{margin:0;font-size:22px}
+.modal p{margin:0;color:var(--muted)}
+.ring{width:60px;height:60px;border-radius:50%;border:4px solid var(--p2);display:grid;place-items:center;color:var(--p2)}
+body[data-pal=negro][data-mode=dark] .ring{border-color:#fff;color:#fff}
+.ring.red{border-color:var(--danger);color:var(--danger)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16211F;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+</style>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+/* ================= Base de datos temporal =================
+   Tablas en memoria, guardadas en sessionStorage: viven mientras
+   la pestaña de la app está abierta (aguantan recargas) y se
+   borran al cerrarla. */
+const DB=(()=>{
+ const KEY='sgtee-db-v4';
+ const UNIQUE={usuarios:['correo','matricula']};
+ let d=null,mem=null;
+ const read=()=>{try{return JSON.parse(sessionStorage.getItem(KEY))}catch(e){return mem}};
+ const commit=()=>{const s=JSON.stringify(d);try{sessionStorage.setItem(KEY,s)}catch(e){mem=JSON.parse(s)}};
+ const norm=v=>typeof v==='string'?v.trim().toLowerCase():v;
+ function checkUnique(t,row,id){
+  for(const f of UNIQUE[t]||[]){
+   if(row[f]==null||row[f]==='')continue;
+   if(d[t].some(r=>r.id!==id&&norm(r[f])===norm(row[f])))throw new Error(f==='correo'?'Ese correo ya está registrado.':'Esa matrícula ya está registrada.');
+  }
+ }
+ return{
+  ready:()=>!!d,
+  load(){d=read();return !!d},
+  init(seed){d=seed;commit()},
+  all:t=>d[t].map(r=>({...r})),
+  get:(t,id)=>{const r=d[t].find(x=>x.id===id);return r?{...r}:null},
+  where:(t,fn)=>d[t].filter(fn).map(r=>({...r})),
+  insert(t,row){checkUnique(t,row,null);const id=++d.seq[t];const r={...row,id:t[0]+id};d[t].push(r);commit();return {...r}},
+  update(t,id,patch){const r=d[t].find(x=>x.id===id);if(!r)throw new Error('El registro ya no existe.');const n={...r,...patch,id};checkUnique(t,n,id);Object.assign(r,n);commit();return {...r}},
+  remove(t,id){d[t]=d[t].filter(x=>x.id!==id);if(t==='talleres')d.inscripciones=d.inscripciones.filter(i=>i.taller!==id);commit()},
+  getCfg:()=>({...d.cfg}),
+  setCfg(c){d.cfg={...c};commit()},
+  session:{get(){try{return sessionStorage.getItem('sgtee-sesion')}catch(e){return null}},set(id){try{id?sessionStorage.setItem('sgtee-sesion',id):sessionStorage.removeItem('sgtee-sesion')}catch(e){}}}
+ };
+})();
+async function hash(correo,pw){
+ const txt='sgtee|'+correo.toLowerCase()+'|'+pw;
+ try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ catch(e){let h=2166136261;for(const c of txt){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
+}
+async function seed(){
+ const U=async(nombre,correo,rol,pw)=>({nombre,correo,rol,matricula:'',activo:true,bloqueado:false,intentos:0,hash:await hash(correo,pw)});
+ const users=[await U('Laura Gómez Ibarra','coordinador@utez.edu.mx','coordinador','Coordinador2026'),
+  await U('Roberto Salgado Méndez','rsalgado@utez.edu.mx','docente','Docente2026'),
+  await U('Mónica Herrera Díaz','mherrera@utez.edu.mx','docente','Docente2026'),
+  await U('Saúl Rentería Paz','srenteria@utez.edu.mx','docente','Docente2026'),
+  await U('Coordinador de prueba','co@utez.edu.mx','coordinador','co'),
+  await U('Docente de prueba','do@utez.edu.mx','docente','do'),
+  {...await U('Luis Gerardo Barrón Flores','gerardo@utez.edu.mx','estudiante','12345'),matricula:'20253DS099'}];
+ users.forEach((u,i)=>u.id='u'+(i+1));
+ const T=(n,nombre,disciplina,instalacion,bloque,inicio,fin,cupo,docentes,descripcion)=>({id:'t'+n,nombre,disciplina,lugar:'UTEZ',instalacion,bloque,inicio,fin,cupo,docentes,descripcion});
+ const talleres=[
+  T(1,'Ajedrez inicial','Ajedrez','Gimnasio de usos múltiples','Mañana','2026-05-05','2026-05-22',10,['u2','u6'],'Taller de ajedrez inicial. Cupo limitado.'),
+  T(3,'Voleibol mixto','Voleibol','Gimnasio auditorio','Tarde','2026-02-02','2026-04-24',18,['u3','u6'],'Fundamentos y juego en equipo.')];
+ return {seq:{usuarios:7,talleres:7,inscripciones:0},usuarios:users,talleres,inscripciones:[],cfg:{pal:'verde',dark:false,size:'normal'}};
+}
+
+const DISC=['Ajedrez','Voleibol','Básquetbol','Natación','Fútbol'];
+const ICON={
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
+chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.3 8-6.3s7.2 2.1 8 6.3"/>',
+out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
+up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+back:'<circle cx="12" cy="12" r="9"/><path d="m13 8-4 4 4 4"/>',
+save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+check:'<path d="m5 12 5 5 9-10"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+alert:'<path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/>'
+};
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const MAIL=/^[^\s@]+@utez\.edu\.mx$/i;
+
+let me=null,view='',arg=null,filt='Todos',q='',page=1,draft=null,cfgDraft=null;
+const fmt=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y.slice(2)}`};
+const hoy=()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`};
+const inscritos=tid=>DB.where('inscripciones',i=>i.taller===tid);
+const userBy=id=>DB.get('usuarios',id);
+const taller=id=>DB.get('talleres',id);
+const docNames=t=>t.docentes.map(d=>userBy(d)?.nombre).filter(Boolean).join(', ')||'Sin asignar';
+
+function applyCfg(c){document.body.dataset.pal=c.pal;document.body.dataset.mode=c.dark===true?'dark':'light';document.body.dataset.size=c.size}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2800)}
+function modal(html){$('#modal').innerHTML=`<div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#modal input')||$('#modal button');if(f)f.focus()}
+function closeModal(){$('#modal').innerHTML=''}
+const showErr=(sel,m)=>{const e=$(sel);e.textContent=m;e.hidden=!m};
+
+/* ---------- acceso ---------- */
+function showAuth(which='login'){
+ me=null;DB.session.set(null);$('#app').hidden=true;$('#login').hidden=false;
+ $('#lform').hidden=which!=='login';$('#rform').hidden=which!=='reg';
+ showErr('#lerr','');showErr('#rerr','');
+ (which==='login'?$('#lmail'):$('#rname')).focus();
+}
+async function login(mail,pw){
+ mail=mail.trim().toLowerCase();
+ if(!mail||!pw)return showErr('#lerr','Escribe tu correo institucional y tu contraseña.');
+ if(!MAIL.test(mail))return showErr('#lerr','Usa tu correo institucional (@utez.edu.mx).');
+ const u=DB.where('usuarios',x=>x.correo===mail)[0];
+ if(!u)return showErr('#lerr','Correo o contraseña incorrectos.');
+ if(u.bloqueado)return showErr('#lerr','Tu cuenta está bloqueada por 5 intentos fallidos. Pide a la Coordinación Deportiva que la desbloquee.');
+ if(!u.activo)return showErr('#lerr','Tu cuenta está desactivada. Contacta a la Coordinación Deportiva.');
+ if(await hash(mail,pw)!==u.hash){const n=u.intentos+1;DB.update('usuarios',u.id,{intentos:n,bloqueado:n>=5});return showErr('#lerr',n>=5?'Cuenta bloqueada por 5 intentos fallidos.':`Correo o contraseña incorrectos. Intentos restantes: ${5-n}.`)}
+ DB.update('usuarios',u.id,{intentos:0});enter(u.id);
+}
+function enter(id){
+ me=userBy(id);if(!me||!me.activo||me.bloqueado)return showAuth();
+ DB.session.set(id);$('#login').hidden=true;$('#app').hidden=false;$('#lform').reset();
+ go({estudiante:'catalogo',docente:'grupos',coordinador:'gestion'}[me.rol]);
+}
+async function register(){
+ const v=id=>$('#'+id).value.trim();
+ const nombre=v('rname'),mat=v('rmat').toUpperCase(),mail=v('rmail').toLowerCase(),p1=$('#rpass').value,p2=$('#rpass2').value;
+ if(!nombre||!mat||!mail||!p1||!p2)return showErr('#rerr','Llena todos los campos.');
+ if(nombre.split(/\s+/).length<2)return showErr('#rerr','Escribe tu nombre y al menos un apellido.');
+ if(!/^[A-Z0-9]{6,12}$/.test(mat))return showErr('#rerr','La matrícula solo lleva letras y números (6 a 12).');
+ if(!MAIL.test(mail))return showErr('#rerr','Usa tu correo institucional (@utez.edu.mx).');
+ if(p1.length<8)return showErr('#rerr','La contraseña debe tener al menos 8 caracteres.');
+ if(p1!==p2)return showErr('#rerr','Las contraseñas no coinciden.');
+ try{const u=DB.insert('usuarios',{nombre,correo:mail,matricula:mat,rol:'estudiante',activo:true,bloqueado:false,intentos:0,hash:await hash(mail,p1)});$('#rform').reset();toast('Cuenta creada. ¡Bienvenido!');enter(u.id)}
+ catch(e){showErr('#rerr',e.message)}
+}
+
+/* ---------- estructura ---------- */
+const MENUS={
+ estudiante:[['catalogo','cal','Catálogo de talleres'],['mis','list','Mis talleres'],['cuenta','user','Mi cuenta']],
+ docente:[['grupos','users','Mis grupos'],['cuenta','user','Mi cuenta']],
+ coordinador:[['proximos','cal','Próximos talleres'],['gestion','list','Gestión de talleres'],['docentes','users','Gestión de usuarios'],['docentes','','Docentes',1],['estudiantes','','Estudiantes',1],['tablero','chart','Tablero de ocupación'],['config','gear','Configuración'],['cuenta','user','Mi cuenta']]
+};
+const ROL={estudiante:'Estudiante',docente:'Docente',coordinador:'Coordinador Deportivo'};
+function shell(){
+ me=userBy(me.id);
+ const ini=me.nombre.split(' ').filter(w=>w.length>2).slice(0,2).map(s=>s[0].toUpperCase()).join('');
+ $('#who').innerHTML=`<div class="av">${esc(ini)}</div><b>${esc(me.nombre)}</b><span>${ROL[me.rol]}</span>`;
+ const act={detalle:'catalogo',grupo:'grupos',form:'gestion',ver:'gestion'}[view]||view;
+ $('#nav').innerHTML=MENUS[me.rol].map(([v,i,l,s])=>{const on=act===v&&(s||!MENUS[me.rol].some(m=>m[0]===v&&m[3]));return `<button data-go="${v}" class="${s?'sub':''} ${on?'on':''}" ${on?'aria-current="page"':''}>${i?ic(i):''}${l}</button>`}).join('')+`<div class="sp"></div><button data-out="1">${ic('out')}Cerrar sesión</button>`;
+}
+function go(v,a=null){view=v;arg=a;page=1;q='';filt='Todos';draft=null;cfgDraft=null;render();window.scrollTo(0,0)}
+function render(){
+ shell();
+ const V={catalogo,detalle,mis,cuenta,grupos,grupo,proximos,gestion,form:tform,ver:tver,docentes:()=>usuarios('docente'),estudiantes:()=>usuarios('estudiante'),tablero,config};
+ $('#view').innerHTML=(V[view]||catalogo)();
+ if(view==='config')paintCfg();
+}
+const head=(t,s)=>`<h2 class="t">${t}</h2>${s?`<p class="sub-t">${s}</p>`:''}`;
+const filters=()=>`<div class="bar">${['Todos',...DISC].map(d=>`<button class="chip ${filt===d?'on':''}" data-filt="${d}">${d}</button>`).join('')}</div>`;
+const searchBox=ph=>`<div class="inp search">${ic('search',18)}<input id="q" type="search" placeholder="${ph}" value="${esc(q)}" aria-label="${ph}"></div>`;
+function paged(rows,per=6){const n=Math.max(1,Math.ceil(rows.length/per));page=Math.min(page,n);return {rows:rows.slice((page-1)*per,page*per),pager:n>1?`<div class="pager">${Array.from({length:n},(_,i)=>`<button class="${page===i+1?'on':''}" data-page="${i+1}" aria-label="Página ${i+1}">${i+1}</button>`).join('')}</div>`:''}}
+const tlist=()=>DB.where('talleres',t=>(filt==='Todos'||t.disciplina===filt)&&t.nombre.toLowerCase().includes(q.toLowerCase()));
+function table(cols,rows,emptyMsg){
+ if(!rows.length)return `<div class="card empty">${emptyMsg}</div>`;
+ return `<div class="card tw"><table class="stack"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${cols[i]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const cupoTag=t=>{const n=t.cupo-inscritos(t.id).length;return n>0?`<span class="tag ok">${n} ${n===1?'lugar':'lugares'}</span>`:`<span class="tag red">Sin cupo</span>`};
+const ro=(l,v,cls='')=>`<label class="fl ${cls}">${l}<input readonly value="${esc(v)}"></label>`;
+const range=t=>`<span style="white-space:nowrap">${fmt(t.inicio)} – ${fmt(t.fin)}</span>`;
+
+/* ---------- estudiante ---------- */
+const miIns=()=>DB.where('inscripciones',i=>i.alumno===me.id)[0];
+function catalogo(){
+ const {rows,pager}=paged(tlist());
+ return head('Catálogo de talleres','Talleres deportivos gratuitos del cuatrimestre.')+filters()+`<div class="bar">${searchBox('Buscar taller por nombre…')}</div>`+
+ table(['Taller','Disciplina','Instalación','Bloque','Fecha','Cupo','Acciones'],rows.map(t=>[esc(t.nombre),t.disciplina,esc(t.instalacion),t.bloque,range(t),cupoTag(t),`<div class="acts"><button class="ib" data-go="detalle" data-arg="${t.id}" aria-label="Ver ${esc(t.nombre)}">${ic('eye')}</button><button class="chip" data-go="detalle" data-arg="${t.id}">Inscribirme</button></div>`]),'No hay talleres con ese filtro.')+pager;
+}
+function detalle(){
+ const t=taller(arg);if(!t)return catalogo();
+ const mine=miIns();const lleno=inscritos(t.id).length>=t.cupo;let msg='';
+ if(mine&&mine.taller===t.id)msg='Ya estás inscrito en este taller.';
+ else if(mine)msg=`Ya tienes un taller este cuatrimestre (${esc(taller(mine.taller)?.nombre)}). Solo se permite uno.`;
+ else if(lleno)msg='Este taller ya no tiene cupo.';
+ return head(esc(t.nombre))+`<div class="card"><div class="form">${ro('Nombre del taller:',t.nombre)}${ro('Lugar:',t.lugar)}${ro('Instalación:',t.instalacion)}${ro('Disciplina:',t.disciplina)}${ro('Descripción del taller:',t.descripcion,'wide')}${ro('Fecha de inicio:',fmt(t.inicio))}${ro('Fecha de fin:',fmt(t.fin))}<div class="fl"><span class="sec">Bloque</span><span style="color:var(--ink)">${t.bloque}</span></div>${ro('Docente:',docNames(t))}<div class="fl wide"><span>Lugares disponibles: ${cupoTag(t)} de ${t.cupo}</span></div></div></div>`+
+ (msg?`<p class="err" style="margin-top:14px">${msg}</p>`:'')+`<div class="btns"><button class="btn out" data-go="catalogo">${ic('back')}Volver</button><button class="btn" data-ins="${t.id}" ${msg?'disabled':''}>Inscribirme</button></div>`;
+}
+function mis(){
+ const m=miIns();
+ if(!m)return head('Mis talleres')+`<div class="card empty">Todavía no estás inscrito en ningún taller.<br><br><button class="btn" data-go="catalogo">Ver catálogo</button></div>`;
+ const t=taller(m.taller);
+ return head('Mis talleres')+table(['Taller','Instalación','Bloque','Fecha','Docente','Estado'],[[esc(t.nombre),esc(t.instalacion),t.bloque,range(t),esc(docNames(t)),'<span class="tag ok">Inscrito</span>']],'')+`<p class="note">Inscrito el ${fmt(m.fecha)}.</p><div class="btns"><button class="btn out" data-cancel="${m.id}">Cancelar inscripción</button></div>`;
+}
+function cuenta(){
+ return head('Mi cuenta')+`<div class="card"><div class="form">${ro('Nombre:',me.nombre)}${ro('Correo institucional:',me.correo)}${ro('Rol:',ROL[me.rol])}${me.matricula?ro('Matrícula:',me.matricula):''}</div></div>
+ <div class="card" style="margin-top:16px"><form class="form" id="pform" novalidate><p class="sec full">Cambiar contraseña</p>
+ <label class="fl" for="pa">Contraseña actual<input id="pa" type="password" autocomplete="current-password"></label>
+ <label class="fl" for="pn">Nueva contraseña<input id="pn" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+ <label class="fl" for="pc">Confirmar<input id="pc" type="password" autocomplete="new-password"></label>
+ <p id="perr" class="err full" hidden></p><div class="full btns" style="margin:0"><button class="btn" type="submit">${ic('save')}Guardar contraseña</button></div></form></div>`;
+}
+async function changePass(){
+ const a=$('#pa').value,n=$('#pn').value,c=$('#pc').value;
+ if(await hash(me.correo,a)!==me.hash)return showErr('#perr','La contraseña actual no es correcta.');
+ if(n.length<8)return showErr('#perr','La nueva contraseña debe tener al menos 8 caracteres.');
+ if(n!==c)return showErr('#perr','Las contraseñas no coinciden.');
+ DB.update('usuarios',me.id,{hash:await hash(me.correo,n)});toast('Contraseña actualizada.');render();
+}
+
+/* ---------- docente ---------- */
+function grupos(){
+ const {rows,pager}=paged(tlist().filter(t=>t.docentes.includes(me.id)));
+ return head('Mis grupos')+filters()+`<div class="bar">${searchBox('Buscar grupo por nombre…')}</div>`+
+ table(['Taller','Disciplina','Instalación','Fecha','Inscritos','Acciones'],rows.map(t=>[esc(t.nombre),t.disciplina,esc(t.instalacion),range(t),`${inscritos(t.id).length}/${t.cupo}`,`<div class="acts"><button class="ib" data-go="grupo" data-arg="${t.id}" aria-label="Ver grupo ${esc(t.nombre)}">${ic('eye')}</button></div>`]),'No tienes grupos asignados con ese filtro.')+pager;
+}
+function grupo(){
+ const t=taller(arg);if(!t)return grupos();
+ const al=inscritos(t.id);const docs=al.filter(i=>i.doc).length;const pct=al.length?Math.round(docs/al.length*100):0;
+ return head(esc(t.nombre))+`<div class="card"><div class="form">${ro('Nombre del taller:',t.nombre)}${ro('Lugar:',t.lugar)}${ro('Instalación:',t.instalacion)}${ro('Disciplina:',t.disciplina)}${ro('Descripción del taller:',t.descripcion,'wide')}${ro('Fecha de inicio:',fmt(t.inicio))}${ro('Fecha de fin:',fmt(t.fin))}<div class="fl"><span class="sec">Bloque</span><span style="color:var(--ink)">${t.bloque}</span></div></div></div>`+
+ `<div class="bar" style="justify-content:space-between"><h3 class="sec" style="font-size:22px">Alumnos inscritos</h3><div class="card prog"><span>Documentos entregados</span><b>${docs} de ${al.length}</b><div class="track"><i style="width:${pct}%"></i></div><small>${pct}%</small></div></div>`+
+ table(['Nombre','Correo','Documento','Acciones'],al.map(i=>{const u=userBy(i.alumno);return [`<span class="dotav"></span>${esc(u?.nombre)}`,esc(u?.correo),`<button class="sw" role="switch" aria-checked="${!!i.doc}" data-doc="${i.id}" aria-label="Documento entregado de ${esc(u?.nombre)}"></button>`,`<div class="acts"><button class="ib" data-alumno="${i.alumno}" aria-label="Ver ${esc(u?.nombre)}">${ic('eye')}</button><button class="ib" data-doc="${i.id}" data-up="1" aria-label="Marcar documento entregado de ${esc(u?.nombre)}">${ic('up')}</button></div>`]}),'Este grupo todavía no tiene alumnos inscritos.')+
+ `<div class="btns"><button class="btn out" data-go="grupos">${ic('back')}Volver</button></div>`;
+}
+
+/* ---------- coordinador ---------- */
+function proximos(){
+ const ts=DB.all('talleres').sort((a,b)=>a.inicio.localeCompare(b.inicio));
+ return head('Próximos talleres','Ordenados por fecha de inicio.')+table(['Inicio','Taller','Bloque','Docente','Ocupación'],ts.map(t=>[`<b style="white-space:nowrap">${fmt(t.inicio)}</b>`,esc(t.nombre),t.bloque,esc(docNames(t)),`${inscritos(t.id).length}/${t.cupo}`]),'Todavía no hay talleres.');
+}
+function gestion(){
+ const {rows,pager}=paged(tlist().sort((a,b)=>parseInt(b.id.slice(1))-parseInt(a.id.slice(1))));
+ return head('Gestión de talleres')+filters()+`<div class="bar" style="justify-content:space-between">${searchBox('Buscar taller por nombre…')}<button class="btn" data-new="1">${ic('cal')}Agregar taller</button></div>`+
+ table(['Taller','Disciplina','Instalación','Fecha','Acciones'],rows.map(t=>[esc(t.nombre),t.disciplina,esc(t.instalacion),range(t),`<div class="acts"><button class="ib" data-edit="${t.id}" aria-label="Editar ${esc(t.nombre)}">${ic('edit')}</button><button class="ib" data-go="ver" data-arg="${t.id}" aria-label="Ver ${esc(t.nombre)}">${ic('eye')}</button><button class="ib del" data-delt="${t.id}" aria-label="Eliminar ${esc(t.nombre)}">${ic('del')}</button></div>`]),'No hay talleres con ese filtro.')+pager;
+}
+function tver(){
+ const t=taller(arg);if(!t)return gestion();
+ return head(esc(t.nombre))+`<div class="card"><div class="form">${ro('Disciplina:',t.disciplina)}${ro('Lugar:',t.lugar)}${ro('Instalación:',t.instalacion)}${ro('Fecha de inicio:',fmt(t.inicio))}${ro('Fecha de fin:',fmt(t.fin))}${ro('Bloque:',t.bloque)}${ro('Cupo:',t.cupo)}${ro('Inscritos:',inscritos(t.id).length)}${ro('Docentes:',docNames(t))}${ro('Descripción:',t.descripcion,'full')}</div></div><div class="btns"><button class="btn out" data-go="gestion">${ic('back')}Volver</button><button class="btn" data-edit="${t.id}">${ic('edit')}Editar</button></div>`;
+}
+function tform(){
+ const d=draft;const docs=DB.where('usuarios',u=>u.rol==='docente');
+ const inp=(id,l,v,type='text',ph='')=>`<label class="fl" for="${id}"><span>${l} <span class="req">*</span></span><input id="${id}" type="${type}" value="${esc(v)}" placeholder="${ph}"></label>`;
+ return head(d.id?'Editar taller':'Agregar taller')+`<div class="card"><form class="form" id="tf" novalidate>
+ ${inp('fn','Nombre del taller',d.nombre,'text','Nombre')}${inp('fl','Lugar',d.lugar,'text','Lugar')}${inp('fi','Instalación',d.instalacion,'text','Instalación')}
+ <label class="fl" for="fd"><span>Disciplina <span class="req">*</span></span><select id="fd"><option value="">Selecciona</option>${DISC.map(x=>`<option ${d.disciplina===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="fl wide" for="fde"><span>Descripción del taller <span class="req">*</span></span><input id="fde" value="${esc(d.descripcion)}" placeholder="Describe brevemente el taller…"></label>
+ ${inp('fs','Fecha de inicio',d.inicio,'date')}${inp('fe','Fecha de fin',d.fin,'date')}${inp('fc','Cupo',d.cupo,'number')}
+ <div class="fl full"><span class="sec">BLOQUE</span><div class="bloque">${['Mañana','Tarde','Sábado'].map(b=>`<label><input type="radio" name="fb" value="${b}" ${d.bloque===b?'checked':''}>${b}</label>`).join('')}</div></div>
+ <div class="fl full"><span class="sec">Docentes asignados</span><div class="bloque">${docs.length?docs.map(u=>`<label><input type="checkbox" name="fdoc" value="${u.id}" ${d.docentes.includes(u.id)?'checked':''} ${u.activo?'':'disabled'}>${esc(u.nombre)}${u.activo?'':' (inactivo)'}</label>`).join(''):'<span>No hay docentes registrados. Agrégalos en Gestión de usuarios.</span>'}</div></div>
+ <p id="ferr" class="err full" hidden></p>
+ </form></div><div class="btns"><button class="btn out" data-go="gestion">${ic('back')}Volver</button><button class="btn" data-savet="1">${ic('save')}Guardar taller</button></div>`;
+}
+function saveTaller(){
+ const v=id=>$('#'+id).value.trim();
+ const d={nombre:v('fn'),lugar:v('fl'),instalacion:v('fi'),disciplina:v('fd'),descripcion:v('fde'),inicio:v('fs'),fin:v('fe'),cupo:parseInt(v('fc'),10),bloque:document.querySelector('input[name=fb]:checked')?.value||'',docentes:[...document.querySelectorAll('input[name=fdoc]:checked')].map(c=>c.value)};
+ const bad=m=>showErr('#ferr',m);
+ if(!d.nombre||!d.lugar||!d.instalacion||!d.disciplina||!d.descripcion||!d.inicio||!d.fin||!d.bloque)return bad('Llena todos los campos marcados con * y elige un bloque.');
+ if(d.fin<d.inicio)return bad('La fecha de fin no puede ser antes de la de inicio.');
+ if(!(d.cupo>0)||d.cupo>200)return bad('El cupo debe estar entre 1 y 200.');
+ if(draft.id&&d.cupo<inscritos(draft.id).length)return bad(`Ya hay ${inscritos(draft.id).length} inscritos; el cupo no puede ser menor.`);
+ if(!d.docentes.length)return bad('Asigna al menos un docente.');
+ const choque=DB.where('talleres',t=>t.id!==draft.id&&t.bloque===d.bloque&&t.docentes.some(x=>d.docentes.includes(x))&&t.inicio<=d.fin&&d.inicio<=t.fin)[0];
+ if(choque)return bad(`Conflicto de asignación: un docente ya imparte «${choque.nombre}» en el mismo bloque y fechas.`);
+ try{if(draft.id)DB.update('talleres',draft.id,d);else DB.insert('talleres',d);toast(draft.id?'Taller actualizado.':'Taller publicado en el catálogo.');go('gestion')}catch(e){bad(e.message)}
+}
+function usuarios(rol){
+ const list=DB.where('usuarios',u=>u.rol===rol&&u.nombre.toLowerCase().includes(q.toLowerCase()));
+ const {rows,pager}=paged(list,8);
+ const isDoc=rol==='docente';
+ return head(isDoc?'Docentes':'Estudiantes',isDoc?'Da de alta docentes y activa o desactiva sus cuentas.':'Estudiantes registrados. Desbloquea cuentas tras 5 intentos fallidos.')+`<div class="bar" style="justify-content:space-between">${searchBox('Buscar por nombre…')}${isDoc?`<button class="btn" data-newdoc="1">${ic('plus')}Agregar docente</button>`:''}</div>`+
+ table(isDoc?['Nombre','Correo','Talleres','Activo']:['Nombre','Matrícula','Correo','Cuenta'],rows.map(u=>isDoc?[`<span class="dotav"></span>${esc(u.nombre)}`,esc(u.correo),DB.where('talleres',t=>t.docentes.includes(u.id)).length,`<button class="sw" role="switch" aria-checked="${u.activo}" data-act="${u.id}" aria-label="Cuenta activa de ${esc(u.nombre)}"></button>`]:[`<span class="dotav"></span>${esc(u.nombre)}`,esc(u.matricula),esc(u.correo),u.bloqueado?`<span class="tag red">Bloqueada</span> <button class="chip" data-unblock="${u.id}">Desbloquear</button>`:'<span class="tag ok">Activa</span>']),isDoc?'No hay docentes registrados.':'Todavía no se ha registrado ningún estudiante.')+pager;
+}
+function newDocente(){
+ modal(`<h3>Agregar docente</h3><form id="dform" novalidate style="display:grid;gap:12px;width:100%;text-align:left">
+ <label class="fl" for="dn">Nombre completo<input id="dn" autocomplete="off"></label>
+ <label class="fl" for="dm">Correo institucional<input id="dm" type="email" placeholder="nombre@utez.edu.mx" autocomplete="off"></label>
+ <label class="fl" for="dp">Contraseña temporal<input id="dp" type="text" placeholder="Mínimo 8 caracteres" autocomplete="off"></label>
+ <p id="derr" class="err" hidden></p>
+ <div class="btns" style="margin:0"><button class="btn out" type="button" data-close="1">Cancelar</button><button class="btn" type="submit">${ic('save')}Guardar</button></div></form>`);
+}
+async function saveDocente(){
+ const n=$('#dn').value.trim(),m=$('#dm').value.trim().toLowerCase(),p=$('#dp').value;
+ if(!n||!m||!p)return showErr('#derr','Llena todos los campos.');
+ if(!MAIL.test(m))return showErr('#derr','Usa un correo @utez.edu.mx.');
+ if(p.length<8)return showErr('#derr','La contraseña debe tener al menos 8 caracteres.');
+ try{DB.insert('usuarios',{nombre:n,correo:m,matricula:'',rol:'docente',activo:true,bloqueado:false,intentos:0,hash:await hash(m,p)});closeModal();toast('Docente agregado.');render()}catch(e){showErr('#derr',e.message)}
+}
+function tablero(){
+ const ts=DB.all('talleres').map(t=>({t,n:inscritos(t.id).length})).sort((a,b)=>b.n/b.t.cupo-a.n/a.t.cupo);
+ const tot=ts.reduce((s,x)=>s+x.n,0),cap=ts.reduce((s,x)=>s+x.t.cupo,0),llenos=ts.filter(x=>x.n>=x.t.cupo).length;
+ return head('Tablero de ocupación','Inscritos contra cupo de cada taller, del más lleno al más vacío.')+`<div class="stats"><div class="card"><b>${tot}</b>inscritos</div><div class="card"><b>${cap?Math.round(tot/cap*100):0}%</b>de ocupación total</div><div class="card"><b>${llenos}</b>${llenos===1?'taller lleno':'talleres llenos'}</div></div>`+
+ (ts.length?`<div class="card occ">${ts.map(({t,n})=>{const p=Math.min(100,Math.round(n/t.cupo*100));return `<div class="orow"><span>${esc(t.nombre)}</span><div class="track"><i style="width:${p}%"></i></div><em>${n}/${t.cupo}${n>=t.cupo?' · lleno':''}</em></div>`}).join('')}</div>`:'<div class="card empty">Todavía no hay talleres.</div>');
+}
+const PALS=[['verde','Verde azulado',['#006E69','#03BAB2','#4CC583']],['azul','Azul',['#1E4FC2','#3B82F6','#93C5FD']],['negro','Negro',['#000000','#3A3A3A','#8A8A8A']]];
+function config(){
+ cfgDraft=cfgDraft||DB.getCfg();
+ return head('Configuración','Personaliza la apariencia del sistema para todos los usuarios.')+`<div class="cfg">
+ <div class="card"><h3>Apariencia</h3><div class="crow"><div>Modo oscuro<small>Usa fondos oscuros para reducir el brillo de la pantalla.</small></div><button class="sw" role="switch" id="cdark" aria-label="Modo oscuro"></button></div>
+ <div class="crow"><div>Tamaño de texto<small>Aumenta el tamaño de las letras para facilitar la lectura.</small></div><div class="seg" id="csize"><button data-size="normal">Normal</button><button data-size="grande">Grande</button></div></div></div>
+ <div class="card"><h3>Paleta de colores</h3><p class="sub-t" style="margin-top:-6px">Elige el color principal de botones, menú y encabezados.</p><div class="pals" id="cpals">${PALS.map(([k,l,c])=>`<button class="pal" data-pal="${k}"><span>${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${l}</b></button>`).join('')}</div></div>
+ <div class="card"><h3>Vista previa</h3><div class="prev"><button class="btn" type="button">Inscribirme</button><button class="btn out" type="button">${ic('back')}Volver</button><span class="tag">Disponible</span></div></div>
+ <div class="btns"><button class="btn out" data-reset="1">Restablecer</button><button class="btn" data-savecfg="1">Guardar cambios</button></div></div>`;
+}
+function paintCfg(){
+ const c=cfgDraft;DB.setCfg(c);applyCfg(c);
+ $('#cdark').setAttribute('aria-checked',String(!!c.dark));
+ document.querySelectorAll('#csize button').forEach(b=>b.classList.toggle('on',b.dataset.size===c.size));
+ document.querySelectorAll('#cpals .pal').forEach(b=>{b.classList.toggle('on',b.dataset.pal===c.pal);b.setAttribute('aria-pressed',b.dataset.pal===c.pal)});
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+ if(e.target.id==='ov'){closeModal();return}
+ const b=e.target.closest('button');if(!b||(b.type==='submit'&&b.form))return;
+ const d=b.dataset;
+ if(d.auth){showAuth(d.auth);return}
+ if(b.id==='leye'){const p=$('#lpass');p.type=p.type==='password'?'text':'password';b.setAttribute('aria-label',p.type==='password'?'Mostrar contraseña':'Ocultar contraseña');return}
+ if(b.id==='forgot'){modal(`<div class="ring">${ic('alert',28)}</div><h3>Restablecer contraseña</h3><p>Acude a la Coordinación Deportiva con tu credencial para que restablezca tu acceso.</p><button class="btn" data-close="1">Entendido</button>`);return}
+ if(d.close){closeModal();if(!d.go)return}
+ if(d.out){showAuth();return}
+ if(d.go){go(d.go,d.arg||null);return}
+ if(d.filt){filt=d.filt;page=1;render();return}
+ if(d.page){page=+d.page;render();return}
+ if(d.ins){const t=taller(d.ins);if(!t||miIns()||inscritos(t.id).length>=t.cupo)return;DB.insert('inscripciones',{alumno:me.id,taller:t.id,fecha:hoy(),doc:false});modal(`<div class="ring">${ic('check',30)}</div><h3>¡Inscripción exitosa!</h3><p>Tu lugar en «${esc(t.nombre)}» quedó apartado.</p><button class="btn" data-close="1" data-go="mis">Aceptar</button>`);render();return}
+ if(d.cancel){modal(`<div class="ring red">${ic('alert',28)}</div><h3>¿Cancelar inscripción?</h3><p>Liberarás tu lugar y podrás elegir otro taller.</p><div class="btns" style="margin:0"><button class="btn out" data-close="1">No</button><button class="btn red" data-docancel="${d.cancel}">Sí, cancelar</button></div>`);return}
+ if(d.docancel){DB.remove('inscripciones',d.docancel);closeModal();toast('Inscripción cancelada.');render();return}
+ if(d.doc){const i=DB.get('inscripciones',d.doc);if(i){DB.update('inscripciones',i.id,{doc:d.up?true:!i.doc});if(d.up)toast('Documento marcado como entregado.')}render();return}
+ if(d.alumno){const u=userBy(d.alumno);if(u)modal(`<div class="ring">${ic('user',28)}</div><h3>${esc(u.nombre)}</h3><p>Matrícula ${esc(u.matricula)}<br>${esc(u.correo)}</p><button class="btn" data-close="1">Cerrar</button>`);return}
+ if(d.new){view='form';draft={id:null,nombre:'',lugar:'UTEZ',instalacion:'',disciplina:'',descripcion:'',inicio:'',fin:'',cupo:15,bloque:'Mañana',docentes:[]};render();return}
+ if(d.edit){const t=taller(d.edit);if(!t)return;view='form';draft={...t,docentes:[...t.docentes]};render();return}
+ if(d.savet){saveTaller();return}
+ if(d.delt){const t=taller(d.delt);const n=inscritos(t.id).length;modal(`<div class="ring red">${ic('del',28)}</div><h3>¿Eliminar «${esc(t.nombre)}»?</h3><p>${n?`Tiene ${n} ${n===1?'alumno inscrito':'alumnos inscritos'}; también se cancelarán sus inscripciones. `:''}Esta acción no se puede deshacer.</p><div class="btns" style="margin:0"><button class="btn out" data-close="1">Cancelar</button><button class="btn red" data-dodel="${t.id}">Eliminar</button></div>`);return}
+ if(d.dodel){DB.remove('talleres',d.dodel);closeModal();toast('Taller eliminado.');render();return}
+ if(d.newdoc){newDocente();return}
+ if(d.act){const u=userBy(d.act);DB.update('usuarios',u.id,{activo:!u.activo});toast(u.activo?'Cuenta desactivada.':'Cuenta activada.');render();return}
+ if(d.unblock){DB.update('usuarios',d.unblock,{bloqueado:false,intentos:0});toast('Cuenta desbloqueada.');render();return}
+ if(b.id==='cdark'){cfgDraft.dark=!cfgDraft.dark;paintCfg();return}
+ if(d.size&&view==='config'){cfgDraft.size=d.size;paintCfg();return}
+ if(d.pal&&view==='config'){cfgDraft.pal=d.pal;paintCfg();return}
+ if(d.reset){cfgDraft={pal:'verde',dark:false,size:'normal'};paintCfg();return}
+ if(d.savecfg){DB.setCfg(cfgDraft);toast('Cambios guardados para todos los usuarios.');return}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target.id;
+ if(f==='lform')login($('#lmail').value,$('#lpass').value);
+ else if(f==='rform')register();
+ else if(f==='pform')changePass();
+ else if(f==='dform')saveDocente();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;page=1;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+(async()=>{
+ if(!DB.load())DB.init(await seed());
+ applyCfg(DB.getCfg());
+ const s=DB.session.get();
+ if(s&&userBy(s))enter(s);else showAuth();
+})();
+}
+</script>
+
+</body>
+</html>
